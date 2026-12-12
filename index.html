@@ -1004,8 +1004,25 @@
         text: () => document.documentElement.dataset.theme === 'dark' ? '#f1f5f9' : '#0f172a',
         muted: () => document.documentElement.dataset.theme === 'dark' ? '#94a3b8' : '#475569',
         bg: () => document.documentElement.dataset.theme === 'dark' ? '#0f172a' : '#ffffff',
-        dielectric: () => document.documentElement.dataset.theme === 'dark' ? 'rgba(16,185,129,0.22)' : 'rgba(16,185,129,0.16)'
+        dielectric: () => document.documentElement.dataset.theme === 'dark' ? 'rgba(16,185,129,0.22)' : 'rgba(16,185,129,0.16)',
+        accent: () => document.documentElement.dataset.theme === 'dark' ? '#38bdf8' : '#0284c7',
+        border: () => document.documentElement.dataset.theme === 'dark' ? '#334155' : '#cbd5e1'
       };
+
+      // Polyfill roundRect cho trình duyệt cũ
+      if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
+        CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+          const rad = Math.min(typeof r === 'number' ? r : 6, Math.abs(w) / 2, Math.abs(h) / 2);
+          this.beginPath();
+          this.moveTo(x + rad, y);
+          this.arcTo(x + w, y, x + w, y + h, rad);
+          this.arcTo(x + w, y + h, x, y + h, rad);
+          this.arcTo(x, y + h, x, y, rad);
+          this.arcTo(x, y, x + w, y, rad);
+          this.closePath();
+          return this;
+        };
+      }
 
       // --- Kho đăng ký 10 mô-đun (sẽ được điền ở Phần 2 & Phần 3) ---
       window.Modules = window.Modules || {};
@@ -1202,7 +1219,7 @@
               <div class="pitfall-box"><strong>⚠ Lỗi hay gặp:</strong> ${pitfall}</div>
             </div>
             <div class="card">
-              <div class="card-title"><span>(d) Kiểm tra nhanh (2 câu)</span></div>
+              <div class="card-title"><span>(d) Kiểm tra nhanh</span></div>
               <div id="quizBox"></div>
             </div>
           </div>
@@ -1375,7 +1392,9 @@
             { name: 'Mật độ điện tích liên kết mặt', tex: '$\\sigma_b = \\vec{P}\\cdot\\hat{n}$', note: 'Không phải điện tích tự do chạy qua điện môi; khi $\\vec{P}$ đều thì $\\rho_b = 0$.' },
             { name: 'Vectơ điện cảm (dịch chuyển điện)', tex: '$\\vec{D} = \\varepsilon_0\\vec{E} + \\vec{P} = \\varepsilon\\vec{E} = \\varepsilon_0\\varepsilon_r\\vec{E}$', note: 'Đơn vị $\\text{C/m}^2$; $\\varepsilon = \\varepsilon_0\\varepsilon_r$. Điện môi lấp đầy tụ: $E = E_0/\\varepsilon_r$.' },
             { name: 'Định luật Gauss cho điện môi', tex: '$\\oint \\vec{D}\\cdot d\\vec{A} = Q_{\\text{tự do}},\\quad \\nabla\\cdot\\vec{D} = \\rho_{\\text{tự do}}$', note: 'Vế phải chỉ chứa điện tích tự do.' },
-            { name: 'Điều kiện biên mặt phân cách', tex: '$E_{1t} = E_{2t},\\quad D_{2n} - D_{1n} = \\sigma_f$', note: 'Khi $\\sigma_f = 0$: $D_{1n} = D_{2n}$ và $\\dfrac{\\tan\\alpha_1}{\\tan\\alpha_2} = \\dfrac{\\varepsilon_1}{\\varepsilon_2}$.' }
+            { name: 'Điều kiện biên mặt phân cách', tex: '$E_{1t} = E_{2t},\\quad D_{2n} - D_{1n} = \\sigma_f$', note: 'Khi $\\sigma_f = 0$: $D_{1n} = D_{2n}$ và $\\dfrac{\\tan\\alpha_1}{\\tan\\alpha_2} = \\dfrac{\\varepsilon_1}{\\varepsilon_2}$.' },
+            { name: 'Hiệu ứng áp điện thuận (Cơ → Điện)', tex: '$\\text{Biến dạng cơ học (nén/kéo)} \\longrightarrow \\text{Xuất hiện } \\pm\\sigma_b \\text{ (điện áp / dao động điện)}$', note: 'Chuyển các đại lượng cơ học thành đại lượng điện hoặc dao động điện (cảm biến áp suất, micro piezo, bật lửa áp điện).' },
+            { name: 'Hiệu ứng áp điện nghịch (Điện → Cơ)', tex: '$\\text{Điện trường / Dao động điện } (U) \\longrightarrow \\text{Biến dạng cơ / Dao động cơ}$', note: 'Chuyển dao động điện thành dao động cơ (đầu phát siêu âm, loa gốm piezo, bộ tạo dao động thạch anh).' }
           ]
         },
         {
@@ -1785,7 +1804,6 @@
           updateUI();
         });
 
-        U.renderQuiz(root.querySelector('#quizBox'), null); // đã render ở shell? Không, gọi renderQuiz dưới đây:
         // Lấy quiz từ tham số đã định nghĩa:
         U.renderQuiz(root.querySelector('#quizBox'), [
           {
@@ -2405,9 +2423,16 @@
 
             ctx.beginPath();
             ctx.arc(qx, qy, 20, 0, Math.PI * 2);
-            ctx.fillStyle = state.q === 0 ? '#64748b' : (state.q > 0 ? 'rgba(239,68,68,0.18)' : 'rgba(37,99,235,0.18)');
+            ctx.fillStyle = state.q === 0 ? 'rgba(100,116,139,0.22)' : (state.q > 0 ? 'rgba(239,68,68,0.18)' : 'rgba(37,99,235,0.18)');
             ctx.fill();
-            U.drawCharge(ctx, qx, qy, state.q >= 0 ? 1 : -1, 12);
+            if (state.q === 0) {
+              ctx.beginPath(); ctx.arc(qx, qy, 12, 0, Math.PI * 2);
+              ctx.fillStyle = '#64748b'; ctx.fill();
+              ctx.fillStyle = '#fff'; ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'center';
+              ctx.fillText('0', qx, qy + 4);
+            } else {
+              U.drawCharge(ctx, qx, qy, state.q > 0 ? 1 : -1, 12);
+            }
             ctx.fillStyle = COLORS.text();
             ctx.font = 'bold 12px system-ui';
             ctx.fillText(`q = ${state.q > 0 ? '+' : ''}${state.q} nC`, qx, qy + 30);
@@ -2455,7 +2480,14 @@
               }
             }
 
-            U.drawCharge(ctx, qx, qy, state.q >= 0 ? 1 : -1, 11);
+            if (state.q === 0) {
+              ctx.beginPath(); ctx.arc(qx, qy, 11, 0, Math.PI * 2);
+              ctx.fillStyle = '#64748b'; ctx.fill();
+              ctx.fillStyle = '#fff'; ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'center';
+              ctx.fillText('0', qx, qy + 4);
+            } else {
+              U.drawCharge(ctx, qx, qy, state.q > 0 ? 1 : -1, 11);
+            }
 
             ctx.fillStyle = COLORS.text();
             ctx.font = 'bold 12px system-ui';
@@ -2870,10 +2902,12 @@
       // ========================================================================
       window.Modules.m4 = function (root) {
         const state = {
-          mech: 'electron', // 'electron' | 'ion' | 'orient'
+          mech: 'electron', // 'electron' | 'ion' | 'orient' | 'piezo'
           E0: 40,           // kV/m
           er: 4.0,          // 1..80
-          temp: 300         // K (cho cơ chế định hướng)
+          temp: 300,        // K (cho cơ chế định hướng)
+          piezoMode: 'direct', // 'direct' (thuận: Cơ -> Điện) | 'inverse' (nghịch: Điện -> Cơ)
+          piezoDrive: 65       // cường độ kích thích (%)
         };
         const defaults = { ...state };
 
@@ -2886,85 +2920,134 @@
 
         root.innerHTML = U.moduleShell({
           title: 'Mô-đun 4: Điện môi và sự phân cực',
-          sub: 'Cơ chế phân cực vi mô, điện tích liên kết $\\sigma_b$, vectơ $\\vec{P}$, $\\vec{E}\'$ và $\\vec{D}$.',
+          sub: 'Cơ chế phân cực vi mô, điện tích liên kết $\\sigma_b$, vectơ $\\vec{P}$, $\\vec{E}\'$, $\\vec{D}$ và hiệu ứng áp điện.',
           tabsHTML: `
           <div class="subtabs" id="m4Tabs">
             <button class="tab-btn active" data-mech="electron">Phân cực electron</button>
             <button class="tab-btn" data-mech="ion">Phân cực ion</button>
             <button class="tab-btn" data-mech="orient">Phân cực định hướng</button>
+            <button class="tab-btn" data-mech="piezo">Áp điện thuận &amp; nghịch</button>
           </div>
         `,
-          canvasHint: '<span>💡 Chú ý: Điện tích liên kết $\\sigma_b$ chỉ xuất hiện ở hai mặt đối diện, <b>KHÔNG</b> chạy xuyên qua điện môi; khi $\\vec{P}$ đều thì $\\rho_b = 0$.</span>',
+          canvasHint: '<span id="m4Hint">💡 Chú ý: Điện tích liên kết $\\sigma_b$ chỉ xuất hiện ở hai mặt đối diện, <b>KHÔNG</b> chạy xuyên qua điện môi; khi $\\vec{P}$ đều thì $\\rho_b = 0$.</span>',
           controlsHTML: `
-          <div class="ctrl-group">
-            <div class="ctrl-label"><span>Trường ngoài $E_0$ (chưa có điện môi)</span><span class="ctrl-val" id="m4E0Val"></span></div>
-            <input type="range" id="m4E0" min="0" max="100" step="2" value="${state.E0}" />
+          <div id="m4PolControls">
+            <div class="ctrl-group">
+              <div class="ctrl-label"><span>Trường ngoài $E_0$ (chưa có điện môi)</span><span class="ctrl-val" id="m4E0Val"></span></div>
+              <input type="range" id="m4E0" min="0" max="100" step="2" value="${state.E0}" />
+            </div>
+            <div class="ctrl-group">
+              <div class="ctrl-label"><span>Hằng số điện môi $\\varepsilon_r$</span><span class="ctrl-val" id="m4ErVal"></span></div>
+              <input type="range" id="m4Er" min="1" max="80" step="0.5" value="${state.er}" />
+            </div>
+            <div class="ctrl-group" id="m4TempRow" style="display:none;">
+              <div class="ctrl-label"><span>Nhiệt độ $T$ (nhiễu nhiệt định hướng)</span><span class="ctrl-val" id="m4TVal"></span></div>
+              <input type="range" id="m4T" min="50" max="600" step="10" value="${state.temp}" />
+              <div style="font-size:11.5px;color:var(--text-muted);margin-top:4px;">
+                Lưu ý: Thanh trượt $T$ minh họa độ rối loạn nhiệt trên hình; bảng bên dưới giữ $\\varepsilon_r$ cố định thủ công (thực tế $\\chi_e$ giảm khi $T$ tăng).
+              </div>
+            </div>
           </div>
-          <div class="ctrl-group">
-            <div class="ctrl-label"><span>Hằng số điện môi $\\varepsilon_r$</span><span class="ctrl-val" id="m4ErVal"></span></div>
-            <input type="range" id="m4Er" min="1" max="80" step="0.5" value="${state.er}" />
+
+          <div id="m4PiezoControls" style="display:none;">
+            <div class="big-switch" id="m4PiezoSwitch">
+              <button class="active" data-pm="direct">Áp điện thuận (Cơ → Điện)</button>
+              <button data-pm="inverse">Áp điện nghịch (Điện → Cơ)</button>
+            </div>
+            <div class="ctrl-group">
+              <div class="ctrl-label"><span id="m4PiezoLbl">Biên độ lực cơ học nén/kéo</span><span class="ctrl-val" id="m4PiezoVal"></span></div>
+              <input type="range" id="m4PiezoDrive" min="0" max="100" step="5" value="${state.piezoDrive}" />
+            </div>
           </div>
-          <div class="ctrl-group" id="m4TempRow" style="display:none;">
-            <div class="ctrl-label"><span>Nhiệt độ $T$ (nhiễu nhiệt)</span><span class="ctrl-val" id="m4TVal"></span></div>
-            <input type="range" id="m4T" min="50" max="600" step="10" value="${state.temp}" />
-          </div>
+
           <div class="readout-grid" id="m4Readouts"></div>
-          <div style="font-size:12px;color:var(--text-muted);margin-top:8px;">
+          <div id="m4FootNote" style="font-size:12px;color:var(--text-muted);margin-top:8px;">
             Ghi chú: $\\varepsilon_r \\ge 1$ và có thể phụ thuộc tần số điện trường; $\\vec{P} = \\text{momen lưỡng cực / thể tích}$ (đơn vị $\\text{C/m}^2$).
           </div>
         `,
           keyPointsHTML: `
           <ul>
-            <li><strong>Trường trong điện môi lấp đầy tụ:</strong> Điện tích liên kết tạo trường phụ $\\vec{E}\'$ ngược chiều $\\vec{E}_0$, làm giảm trường tổng: $E = E_0 - E' = \\dfrac{E_0}{\\varepsilon_r}$.</li>
+            <li><strong>Trường trong điện môi lấp đầy tụ:</strong> Điện tích liên kết tạo trường phụ $\\vec{E}\\'$ ngược chiều $\\vec{E}_0$, làm giảm trường tổng: $E = E_0 - E' = \\dfrac{E_0}{\\varepsilon_r}$.</li>
             <li><strong>Độ cảm &amp; Phân cực:</strong> $\\chi_e = \\varepsilon_r - 1$, $\\vec{P} = \\varepsilon_0\\chi_e\\vec{E}$, mật độ điện tích liên kết mặt $\\sigma_b = \\vec{P}\\cdot\\hat{n}$.</li>
             <li><strong>Vectơ điện cảm $\\vec{D}$:</strong> $\\vec{D} = \\varepsilon_0\\vec{E} + \\vec{P} = \\varepsilon\\vec{E} = \\varepsilon_0\\varepsilon_r\\vec{E}$ (đơn vị của cả $P$ và $D$ đều là $\\text{C/m}^2$).</li>
             <li><strong>Bản chất điện tích liên kết:</strong> Không phải điện tích tự do chạy xuyên qua vật liệu; với điện môi đồng nhất phân cực đều thì không có điện tích liên kết khối ($\\rho_b = 0$).</li>
+            <li><strong>Hiệu ứng áp điện thuận:</strong> Tác dụng lực/biến dạng cơ học lên tinh thể áp điện (thạch anh, gốm PZT...) làm xuất hiện điện tích liên kết trái dấu trên hai mặt đối diện — dùng để chuyển các đại lượng cơ học thành đại lượng điện hoặc dao động điện.</li>
+            <li><strong>Hiệu ứng áp điện nghịch:</strong> Đặt điện trường / dao động điện lên tinh thể áp điện làm tinh thể biến dạng cơ học theo điện trường — dùng để chuyển dao động điện thành biến dạng cơ học hoặc dao động cơ (đầu phát siêu âm, loa piezo, đồng hồ thạch anh).</li>
           </ul>
         `,
-          pitfall: 'Nhầm điện tích liên kết $\\sigma_b$ với điện tích tự do di chuyển qua khối điện môi, hoặc quên rằng $E = E_0/\\varepsilon_r$ chỉ áp dụng khi điện môi lấp đầy và $Q$ (hay $D$) giữ nguyên.',
-          quiz: [
-            {
-              q: 'Một tụ phẳng đã tích điện rồi ngắt nguồn có điện trường trong không khí $E_0 = 60\\text{ kV/m}$. Lấp đầy khe tụ bằng điện môi đồng nhất có $\\varepsilon_r = 4$. Cường độ điện trường tổng $E$ và trường do điện tích liên kết $E\'$ bên trong điện môi lần lượt là:',
-              opts: ['$15\\text{ kV/m}$ và $45\\text{ kV/m}$', '$45\\text{ kV/m}$ và $15\\text{ kV/m}$', '$15\\text{ kV/m}$ và $60\\text{ kV/m}$', '$240\\text{ kV/m}$ và $180\\text{ kV/m}$'],
-              ans: 0,
-              exp: 'Khi lấp đầy khe tụ (cô lập): $E = E_0/\\varepsilon_r = 60/4 = 15\\text{ kV/m}$. Do $E = E_0 - E\'$ nên $E\' = 60 - 15 = 45\\text{ kV/m}$ (ngược chiều $\\vec{E}_0$).'
-            },
-            {
-              q: 'Đơn vị SI của vectơ phân cực $\\vec{P}$ và vectơ điện cảm $\\vec{D}$ là:',
-              opts: ['$\\text{V/m}$ và $\\text{C/m}^2$', 'Cả hai đều là $\\text{C/m}^2$', '$\\text{C}\\cdot\\text{m}$ và $\\text{V/m}$', 'Cả hai đều không có thứ nguyên'],
-              ans: 1,
-              exp: '$\\vec{P}$ là momen lưỡng cực trên thể tích ($\\text{C}\\cdot\\text{m}/\\text{m}^3 = \\text{C/m}^2$), và $\\vec{D} = \\varepsilon_0\\vec{E} + \\vec{P}$ nên cả hai đều có đơn vị $\\text{C/m}^2$.'
-            }
-          ]
+          pitfall: 'Nhầm điện tích liên kết $\\sigma_b$ với điện tích tự do di chuyển qua khối điện môi, hoặc đảo ngược chiều chuyển đổi năng lượng của hiệu ứng áp điện thuận (Cơ → Điện) và áp điện nghịch (Điện → Cơ).'
         });
 
         const canvas = root.querySelector('#simCanvas');
         const readouts = root.querySelector('#m4Readouts');
         const tempRow = root.querySelector('#m4TempRow');
+        const polControls = root.querySelector('#m4PolControls');
+        const piezoControls = root.querySelector('#m4PiezoControls');
+        const hintEl = root.querySelector('#m4Hint');
+        const footNote = root.querySelector('#m4FootNote');
 
         function updateUI() {
-          root.querySelector('#m4E0Val').textContent = `${state.E0} kV/m`;
-          root.querySelector('#m4ErVal').textContent = U.fmtNum(state.er, 1);
-          root.querySelector('#m4TVal').textContent = `${state.temp} K`;
-          tempRow.style.display = state.mech === 'orient' ? 'block' : 'none';
+          const isPiezo = state.mech === 'piezo';
+          polControls.style.display = isPiezo ? 'none' : 'block';
+          piezoControls.style.display = isPiezo ? 'block' : 'none';
 
-          const E0 = state.E0 * 1e3;
-          const eps = PHYS.EPS0_STD * state.er;
-          const chi = state.er - 1;
-          const E = E0 / state.er;
-          const Eprime = E0 - E;
-          const P = PHYS.EPS0_STD * chi * E;
-          const D = eps * E; // = eps0 * E0
+          if (!isPiezo) {
+            hintEl.innerHTML = '💡 Chú ý: Điện tích liên kết $\\sigma_b$ chỉ xuất hiện ở hai mặt đối diện, <b>KHÔNG</b> chạy xuyên qua điện môi; khi $\\vec{P}$ đều thì $\\rho_b = 0$.';
+            footNote.innerHTML = 'Ghi chú: $\\varepsilon_r \\ge 1$ và có thể phụ thuộc tần số điện trường; $\\vec{P} = \\text{momen lưỡng cực / thể tích}$ (đơn vị $\\text{C/m}^2$).';
+            root.querySelector('#m4E0Val').textContent = `${state.E0} kV/m`;
+            root.querySelector('#m4ErVal').textContent = U.fmtNum(state.er, 1);
+            root.querySelector('#m4TVal').textContent = `${state.temp} K`;
+            tempRow.style.display = state.mech === 'orient' ? 'block' : 'none';
 
-          readouts.innerHTML = `
-          <div class="readout"><div class="k">$\\chi_e = \\varepsilon_r - 1$</div><div class="v">${U.fmtNum(chi, 1)}</div></div>
-          <div class="readout"><div class="k">$E = E_0/\\varepsilon_r$</div><div class="v" style="color:var(--vec-e)">${U.fmtSI(E, 'V/m')}</div></div>
-          <div class="readout"><div class="k">$E' = E_0 - E$</div><div class="v">${U.fmtSI(Eprime, 'V/m')}</div></div>
-          <div class="readout"><div class="k">$P = \\sigma_b$</div><div class="v" style="color:var(--vec-p)">${U.fmtSI(P, 'C/m²')}</div></div>
-          <div class="readout"><div class="k">$D = \\varepsilon_0 E + P$</div><div class="v" style="color:var(--vec-d)">${U.fmtSI(D, 'C/m²')}</div></div>
-          <div class="readout"><div class="k">$\\varepsilon = \\varepsilon_0\\varepsilon_r$</div><div class="v">${U.fmtSI(eps, 'F/m')}</div></div>
-        `;
-          U.renderMath(readouts);
+            const E0 = state.E0 * 1e3;
+            const eps = PHYS.EPS0_STD * state.er;
+            const chi = state.er - 1;
+            const E = E0 / state.er;
+            const Eprime = E0 - E;
+            const P = PHYS.EPS0_STD * chi * E;
+            const D = eps * E;
+
+            readouts.innerHTML = `
+              <div class="readout"><div class="k">$\\chi_e = \\varepsilon_r - 1$</div><div class="v">${U.fmtNum(chi, 1)}</div></div>
+              <div class="readout"><div class="k">$E = E_0/\\varepsilon_r$</div><div class="v" style="color:var(--vec-e)">${U.fmtSI(E, 'V/m')}</div></div>
+              <div class="readout"><div class="k">$E' = E_0 - E$</div><div class="v">${U.fmtSI(Eprime, 'V/m')}</div></div>
+              <div class="readout"><div class="k">$P = \\sigma_b$</div><div class="v" style="color:var(--vec-p)">${U.fmtSI(P, 'C/m²')}</div></div>
+              <div class="readout"><div class="k">$D = \\varepsilon_0 E + P$</div><div class="v" style="color:var(--vec-d)">${U.fmtSI(D, 'C/m²')}</div></div>
+              <div class="readout"><div class="k">$\\varepsilon = \\varepsilon_0\\varepsilon_r$</div><div class="v">${U.fmtSI(eps, 'F/m')}</div></div>
+            `;
+          } else {
+            const isDirect = state.piezoMode === 'direct';
+            hintEl.innerHTML = isDirect
+              ? '💡 <b>Áp điện thuận (Cơ → Điện):</b> Nén/kéo tinh thể áp điện tạo điện tích liên kết $\\pm\\sigma_b$ trên hai mặt và sinh hiệu điện thế $U(t)$.'
+              : '💡 <b>Áp điện nghịch (Điện → Cơ):</b> Đặt điện áp xoay chiều $U(t)$ lên hai mặt tinh thể làm tinh thể dãn-nén, phát ra dao động cơ / sóng siêu âm.';
+            footNote.innerHTML = isDirect
+              ? 'Ứng dụng áp điện thuận: bật lửa piezo, micro áp điện, cảm biến lực / áp suất / rung động, đầu kim đĩa than.'
+              : 'Ứng dụng áp điện nghịch: đầu phát siêu âm (y tế, sonar), loa gốm piezo, bộ tạo dao động thạch anh trong vi mạch & đồng hồ.';
+
+            root.querySelector('#m4PiezoLbl').textContent = isDirect
+              ? 'Biên độ lực cơ học nén / kéo ($F_0$)'
+              : 'Biên độ điện áp kích thích ($U_0$)';
+            root.querySelector('#m4PiezoVal').textContent = `${state.piezoDrive}%`;
+            root.querySelectorAll('#m4PiezoSwitch button').forEach(b => b.classList.toggle('active', b.dataset.pm === state.piezoMode));
+
+            const amp = state.piezoDrive / 100;
+            const Upeak = amp * 120; // V
+            const sigPeak = amp * 4.5e-4; // C/m^2
+            const strainPeak = amp * 0.18; // % biến dạng minh họa
+
+            readouts.innerHTML = isDirect ? `
+              <div class="readout"><div class="k">Chiều chuyển đổi</div><div class="v" style="color:var(--accent)">Cơ → Điện</div></div>
+              <div class="readout"><div class="k">Biên độ điện áp $U_{\\max}$</div><div class="v" style="color:var(--vec-e)">${U.fmtNum(Upeak, 1)} V</div></div>
+              <div class="readout"><div class="k">Mật độ mặt $|\\sigma_b|_{\\max}$</div><div class="v" style="color:var(--vec-p)">${U.fmtSI(sigPeak, 'C/m²', 1)}</div></div>
+              <div class="readout"><div class="k">Độ biến dạng $\\Delta \\ell/\\ell$</div><div class="v">${U.fmtNum(strainPeak, 2)}%</div></div>
+            ` : `
+              <div class="readout"><div class="k">Chiều chuyển đổi</div><div class="v" style="color:var(--accent)">Điện → Cơ</div></div>
+              <div class="readout"><div class="k">Điện áp đặt vào $U_0$</div><div class="v" style="color:var(--vec-e)">${U.fmtNum(Upeak, 1)} V</div></div>
+              <div class="readout"><div class="k">Độ biến dạng $\\Delta \\ell/\\ell$</div><div class="v" style="color:var(--vec-p)">${U.fmtNum(strainPeak, 2)}%</div></div>
+              <div class="readout"><div class="k">Sóng cơ / Siêu âm</div><div class="v">${amp > 0.05 ? 'Đang phát' : 'Tắt'}</div></div>
+            `;
+          }
+          U.renderMath(root);
         }
 
         root.querySelectorAll('#m4Tabs .tab-btn').forEach(btn => {
@@ -2974,14 +3057,22 @@
             updateUI();
           });
         });
+        root.querySelectorAll('#m4PiezoSwitch button').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.piezoMode = btn.dataset.pm;
+            updateUI();
+          });
+        });
         root.querySelector('#m4E0').addEventListener('input', e => { state.E0 = Number(e.target.value); updateUI(); });
         root.querySelector('#m4Er').addEventListener('input', e => { state.er = Number(e.target.value); updateUI(); });
         root.querySelector('#m4T').addEventListener('input', e => { state.temp = Number(e.target.value); updateUI(); });
+        root.querySelector('#m4PiezoDrive').addEventListener('input', e => { state.piezoDrive = Number(e.target.value); updateUI(); });
         root.querySelector('#resetModBtn').addEventListener('click', () => {
           Object.assign(state, defaults);
           root.querySelector('#m4E0').value = state.E0;
           root.querySelector('#m4Er').value = state.er;
           root.querySelector('#m4T').value = state.temp;
+          root.querySelector('#m4PiezoDrive').value = state.piezoDrive;
           root.querySelectorAll('#m4Tabs .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.mech === 'electron'));
           updateUI();
         });
@@ -2995,9 +3086,20 @@
           },
           {
             q: 'Đơn vị SI của vectơ phân cực $\\vec{P}$ và vectơ điện cảm $\\vec{D}$ là:',
-            opts: ['$\\text{V/m}$ và $\\text{C/m}^2$', 'Cả hai đều là $\\text{C/m}^2$', '$\\text{C}\\cdot\\text{m}$ và $\\text{V/m}$', 'Cả hai đều không có thứ nguyên'],
+            opts: ['$\text{V/m}$ và $\\text{C/m}^2$', 'Cả hai đều là $\\text{C/m}^2$', '$\\text{C}\\cdot\\text{m}$ và $\\text{V/m}$', 'Cả hai đều không có thứ nguyên'],
             ans: 1,
             exp: '$\\vec{P}$ là momen lưỡng cực trên thể tích ($\\text{C}\\cdot\\text{m}/\\text{m}^3 = \\text{C/m}^2$), và $\\vec{D} = \\varepsilon_0\\vec{E} + \\vec{P}$ nên cả hai đều có đơn vị $\\text{C/m}^2$.'
+          },
+          {
+            q: 'Phát biểu nào sau đây ĐÚNG về hiệu ứng áp điện thuận và hiệu ứng áp điện nghịch?',
+            opts: [
+              'Hiệu ứng áp điện thuận chuyển dao động điện thành dao động cơ; hiệu ứng áp điện nghịch chuyển đại lượng cơ thành đại lượng điện.',
+              'Hiệu ứng áp điện thuận chuyển các đại lượng cơ học thành đại lượng điện hoặc dao động điện; hiệu ứng áp điện nghịch chuyển dao động điện thành dao động cơ.',
+              'Cả hai hiệu ứng chỉ xảy ra ở kim loại dẫn điện khi đặt trong từ trường mạnh.',
+              'Hiệu ứng áp điện nghịch là hiện tượng điện môi bị đánh thủng khi điện áp vượt giới hạn.'
+            ],
+            ans: 1,
+            exp: 'Hiệu ứng áp điện thuận biến đổi tác động/biến dạng cơ học thành điện tích & hiệu điện thế (cảm biến, micro, bật lửa piezo); hiệu ứng áp điện nghịch biến đổi tín hiệu/dao động điện thành biến dạng & dao động cơ học (đầu phát siêu âm, loa piezo).'
           }
         ]);
 
@@ -3007,6 +3109,209 @@
           const { ctx, w, h } = U.setupCanvas(canvas);
           ctx.fillStyle = COLORS.bg();
           ctx.fillRect(0, 0, w, h);
+
+          if (state.mech === 'piezo') {
+            // --- MÔ PHỎNG HIỆU ỨNG ÁP ĐIỆN THUẬN & NGHỊCH ---
+            const isDirect = state.piezoMode === 'direct';
+            const amp = state.piezoDrive / 100;
+            const osc = Math.sin(t * 3.2) * amp; // -1..1 dao động điều hòa
+
+            const cx = w * 0.34;
+            const cy = h * 0.44;
+            const baseW = Math.min(150, w * 0.24);
+            const baseH = Math.min(130, h * 0.36);
+
+            // Nếu nén ngang (osc > 0) thì khối co ngang (-dx) và phình dọc (+dy)
+            const deformX = osc * 16;
+            const deformY = -osc * 8;
+            const crystW = baseW - deformX;
+            const crystH = baseH - deformY;
+            const x0 = cx - crystW / 2;
+            const y0 = cy - crystH / 2;
+
+            ctx.save();
+            // Tiêu đề chế độ trên Canvas
+            ctx.fillStyle = COLORS.text();
+            ctx.font = 'bold 12.5px system-ui';
+            ctx.textAlign = 'left';
+            ctx.fillText(
+              isDirect
+                ? 'ÁP ĐIỆN THUẬN: Lực cơ học F(t) ➔ Điện áp U(t)'
+                : 'ÁP ĐIỆN NGHỊCH: Nguồn điện U(t) ➔ Dao động cơ / Siêu âm',
+              14, 24
+            );
+
+            // Hai bản điện cực áp sát 2 mặt trái - phải của tinh thể
+            const elecW = 10;
+            ctx.fillStyle = COLORS.metalFill();
+            ctx.strokeStyle = COLORS.metalStroke();
+            ctx.lineWidth = 1.8;
+            ctx.fillRect(x0 - elecW, y0 + 6, elecW, crystH - 12);
+            ctx.strokeRect(x0 - elecW, y0 + 6, elecW, crystH - 12);
+            ctx.fillRect(x0 + crystW, y0 + 6, elecW, crystH - 12);
+            ctx.strokeRect(x0 + crystW, y0 + 6, elecW, crystH - 12);
+
+            // Khối tinh thể áp điện (thạch anh / PZT)
+            ctx.fillStyle = COLORS.dielectric();
+            ctx.strokeStyle = COLORS.P;
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.roundRect(x0, y0, crystW, crystH, 8);
+            ctx.fill();
+            ctx.stroke();
+
+            // Lưới ô tinh thể bên trong lệch tâm lưỡng cực theo biến dạng / điện trường
+            const cols = 4, rows = 3;
+            const dipShift = osc * 8;
+            for (let r = 0; r < rows; r++) {
+              for (let c = 0; c < cols; c++) {
+                const gx = x0 + (c + 0.5) * (crystW / cols);
+                const gy = y0 + (r + 0.5) * (crystH / rows);
+                ctx.strokeStyle = COLORS.muted();
+                ctx.lineWidth = 1.4;
+                ctx.beginPath();
+                ctx.moveTo(gx - dipShift, gy);
+                ctx.lineTo(gx + dipShift, gy);
+                ctx.stroke();
+                U.drawCharge(ctx, gx - dipShift, gy, -1, 3.8);
+                U.drawCharge(ctx, gx + dipShift, gy, 1, 3.8);
+              }
+            }
+
+            // Điện tích liên kết trên hai mặt tinh thể khi |osc| > 0.08
+            if (Math.abs(osc) > 0.08) {
+              const sgn = osc > 0 ? 1 : -1;
+              const nC = Math.max(2, Math.round(Math.abs(osc) * 5));
+              for (let i = 0; i < nC; i++) {
+                const py = y0 + 18 + (i / Math.max(1, nC - 1)) * (crystH - 36);
+                U.drawCharge(ctx, x0 + 9, py, -sgn, 4.8);
+                U.drawCharge(ctx, x0 + crystW - 9, py, sgn, 4.8);
+              }
+              ctx.font = 'bold 11px system-ui';
+              ctx.textAlign = 'center';
+              ctx.fillStyle = sgn > 0 ? COLORS.neg : COLORS.pos;
+              ctx.fillText(sgn > 0 ? '−σ_b' : '+σ_b', x0 + 14, y0 - 7);
+              ctx.fillStyle = sgn > 0 ? COLORS.pos : COLORS.neg;
+              ctx.fillText(sgn > 0 ? '+σ_b' : '−σ_b', x0 + crystW - 14, y0 - 7);
+            }
+
+            // Mũi tên lực cơ học (Thuận) hoặc Sóng cơ / Siêu âm (Nghịch)
+            if (isDirect) {
+              if (Math.abs(osc) > 0.05) {
+                const fLen = 22 + Math.abs(osc) * 24;
+                if (osc > 0) {
+                  // Nén vào trong
+                  U.drawArrow(ctx, x0 - elecW - fLen - 6, cy, x0 - elecW - 4, cy, COLORS.pos, 3, 8);
+                  U.drawArrow(ctx, x0 + crystW + elecW + fLen + 6, cy, x0 + crystW + elecW + 4, cy, COLORS.pos, 3, 8);
+                } else {
+                  // Kéo ra ngoài
+                  U.drawArrow(ctx, x0 - elecW - 6, cy, x0 - elecW - fLen - 6, cy, COLORS.neg, 3, 8);
+                  U.drawArrow(ctx, x0 + crystW + elecW + 6, cy, x0 + crystW + elecW + fLen + 6, cy, COLORS.neg, 3, 8);
+                }
+                ctx.fillStyle = COLORS.text();
+                ctx.font = 'bold 11px system-ui';
+                ctx.textAlign = 'center';
+                ctx.fillText(osc > 0 ? 'Lực nén F' : 'Lực kéo F', cx, y0 + crystH + 18);
+              }
+            } else {
+              // Sóng siêu âm lan truyền sang phải từ bề mặt tinh thể dao động
+              if (amp > 0.04) {
+                ctx.strokeStyle = COLORS.P;
+                ctx.lineWidth = 2;
+                for (let k = 0; k < 3; k++) {
+                  const phase = ((t * 2.4 + k * 0.33) % 1);
+                  const rx = x0 + crystW + elecW + 10 + phase * 62;
+                  ctx.globalAlpha = (1 - phase) * amp;
+                  ctx.beginPath();
+                  ctx.arc(rx - 14, cy, 24 + phase * 18, -0.55, 0.55);
+                  ctx.stroke();
+                }
+                ctx.globalAlpha = 1;
+                ctx.fillStyle = COLORS.P;
+                ctx.font = 'bold 11px system-ui';
+                ctx.textAlign = 'center';
+                ctx.fillText('Dao động cơ / Sóng siêu âm', cx + 32, y0 + crystH + 18);
+              }
+            }
+
+            // Dây nối xuống Vôn kế (Thuận) hoặc Nguồn xoay chiều AC (Nghịch)
+            const wireY = y0 + crystH + 46;
+            ctx.strokeStyle = COLORS.src;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(x0 - elecW / 2, y0 + crystH - 6);
+            ctx.lineTo(x0 - elecW / 2, wireY);
+            ctx.lineTo(cx - 22, wireY);
+            ctx.moveTo(x0 + crystW + elecW / 2, y0 + crystH - 6);
+            ctx.lineTo(x0 + crystW + elecW / 2, wireY);
+            ctx.lineTo(cx + 22, wireY);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(cx, wireY, 20, 0, Math.PI * 2);
+            ctx.fillStyle = COLORS.bg();
+            ctx.fill();
+            ctx.strokeStyle = isDirect ? COLORS.E : COLORS.accent();
+            ctx.lineWidth = 2.4;
+            ctx.stroke();
+            ctx.fillStyle = COLORS.text();
+            ctx.font = 'bold 12px system-ui';
+            ctx.textAlign = 'center';
+            ctx.fillText(isDirect ? 'V' : '~ AC', cx, wireY + 4);
+            ctx.font = '11px system-ui';
+            ctx.fillStyle = COLORS.muted();
+            ctx.fillText(isDirect ? 'Vôn kế đo U(t)' : 'Nguồn dao động điện U(t)', cx, wireY + 32);
+
+            // Bên phải: Đồ thị thời gian thực 2 kênh (Tác động vào & Đáp ứng ra)
+            const gx = Math.max(w * 0.58, cx + baseW / 2 + 56);
+            const gw = w - gx - 18;
+            if (gw > 90) {
+              const g1Y = 52, g1H = (h - 105) * 0.44;
+              const g2Y = g1Y + g1H + 34, g2H = g1H;
+
+              const drawWave = (gy, gh, title, color, phaseShift) => {
+                const mid = gy + gh / 2;
+                ctx.strokeStyle = COLORS.muted();
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(gx, gy); ctx.lineTo(gx, gy + gh);
+                ctx.moveTo(gx, mid); ctx.lineTo(gx + gw, mid);
+                ctx.stroke();
+
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 2.4;
+                ctx.beginPath();
+                for (let px = 0; px <= gw; px += 3) {
+                  const tt = t - (gw - px) * 0.018;
+                  const val = Math.sin(tt * 3.2 + phaseShift) * amp;
+                  const py = mid - val * (gh * 0.42);
+                  if (px === 0) ctx.moveTo(gx + px, py);
+                  else ctx.lineTo(gx + px, py);
+                }
+                ctx.stroke();
+
+                // Điểm hiện tại ở mép phải
+                const curY = mid - Math.sin(t * 3.2 + phaseShift) * amp * (gh * 0.42);
+                ctx.fillStyle = color;
+                ctx.beginPath(); ctx.arc(gx + gw, curY, 4.5, 0, Math.PI * 2); ctx.fill();
+
+                ctx.fillStyle = COLORS.text();
+                ctx.font = 'bold 11px system-ui';
+                ctx.textAlign = 'left';
+                ctx.fillText(title, gx + 4, gy - 6);
+              };
+
+              if (isDirect) {
+                drawWave(g1Y, g1H, 'Đầu vào: Biến dạng cơ học Δℓ(t)', COLORS.pos, 0);
+                drawWave(g2Y, g2H, 'Đầu ra: Điện áp cảm ứng U(t)', COLORS.E, 0);
+              } else {
+                drawWave(g1Y, g1H, 'Đầu vào: Điện áp kích thích U(t)', COLORS.E, 0);
+                drawWave(g2Y, g2H, 'Đầu ra: Dao động cơ học Δℓ(t)', COLORS.P, 0);
+              }
+            }
+            ctx.restore();
+            return;
+          }
 
           const padX = 48, plateW = 14, topY = 44, plateH = h * 0.56;
           const leftX = padX, rightX = w - padX - plateW;
@@ -3256,7 +3561,7 @@
           <div class="readout"><div class="k">$E_{1t} = E_{2t}$</div><div class="v" style="color:var(--vec-e)">${U.fmtSI(b.E1t, 'V/m')}</div></div>
           <div class="readout"><div class="k">$E_{1n} \\to E_{2n}$</div><div class="v" style="font-size:12px;">${U.fmtSI(b.E1n, 'V/m', 1)} → ${U.fmtSI(b.E2n, 'V/m', 1)}</div></div>
           <div class="readout"><div class="k">$D_{1n} \\to D_{2n}$</div><div class="v" style="color:var(--vec-d);font-size:12px;">${U.fmtSI(b.D1n, 'C/m²', 1)} → ${U.fmtSI(b.D2n, 'C/m²', 1)}</div></div>
-          <div class="readout"><div class="k">${state.hasSigmaF ? '$D_{2n}-D_{1n}$' : '$\\tan\\alpha_1/\\tan\\alpha_2$'}</div><div class="v">${state.hasSigmaF ? U.fmtSI(b.D2n - b.D1n, 'C/m²', 2) : `${U.fmtNum(ratioTan, 2)} (= ε₁/ε₂)`}</div></div>
+          <div class="readout"><div class="k">${state.hasSigmaF ? '$D_{2n}-D_{1n}$' : '$\\tan\\alpha_1/\\tan\\alpha_2$'}</div><div class="v">${state.hasSigmaF ? U.fmtSI(b.D2n - b.D1n, 'C/m²', 2) : (state.alpha1 === 0 ? 'Vuông góc (0°)' : `${U.fmtNum(ratioTan, 2)} (= ε₁/ε₂)`)}</div></div>
         `;
           U.renderMath(readouts);
         }
@@ -3366,9 +3671,11 @@
           ctx.beginPath();
           ctx.arc(midX, midY, 36, -Math.PI / 2 - b.a1, -Math.PI / 2);
           ctx.stroke();
-          ctx.beginPath();
-          ctx.arc(midX, midY, 36, Math.PI / 2 - b.a2, Math.PI / 2);
-          ctx.stroke();
+          if (b.a2 > 0.01) {
+            ctx.beginPath();
+            ctx.arc(midX, midY, 36, Math.PI / 2 - b.a2, Math.PI / 2, b.a2 < 0);
+            ctx.stroke();
+          }
 
           ctx.fillStyle = COLORS.text();
           ctx.font = 'bold 12px system-ui';
@@ -3594,7 +3901,7 @@
             MVm: { factor: 1e6, unit: 'V/m' }
           };
           const out = val * map[type].factor;
-          root.querySelector('#m6ConvOut').textContent = `= ${out.toExponential(3).replace('.', ',')} ${map[type].unit}`;
+          root.querySelector('#m6ConvOut').textContent = `= ${U.fmtSI(out, map[type].unit, 3)}`;
         }
 
         function updateUI() {
@@ -4048,14 +4355,17 @@
               <div class="ctrl-label"><span>Hiệu điện thế $U$</span><span class="ctrl-val" id="m7ULVal">${state.U_layer} V</span></div>
               <input type="range" id="m7UL" min="20" max="500" step="10" value="${state.U_layer}" />
             </div>
-            ${Array.from({ length: state.numLayers }, (_, i) => `
-              <div style="padding:8px;border:1px solid var(--border);border-radius:8px;margin-bottom:7px;background:var(--surface-alt);">
-                <div class="ctrl-label"><span>Lớp ${i + 1}: $\\varepsilon_{r${i + 1}}$</span><span class="ctrl-val" id="m7ler${i}">${U.fmtNum(state.layers[i].er, 1)}</span></div>
-                <input type="range" class="m7lerSl" data-i="${i}" min="1" max="12" step="0.5" value="${state.layers[i].er}" />
-                <div class="ctrl-label"><span>Tỉ trọng ${state.layerMode === 'series' ? `độ dày $d_${i + 1}$` : `diện tích $S_${i + 1}$`}</span><span class="ctrl-val" id="m7lfr${i}">${Math.round(state.layers[i].frac * 100)}%</span></div>
-                <input type="range" class="m7lfrSl" data-i="${i}" min="0.15" max="0.85" step="0.05" value="${state.layers[i].frac}" />
-              </div>
-            `).join('')}
+            ${(() => {
+              const sumF = state.layers.slice(0, state.numLayers).reduce((acc, l) => acc + l.frac, 0) || 1;
+              return Array.from({ length: state.numLayers }, (_, i) => `
+                <div style="padding:8px;border:1px solid var(--border);border-radius:8px;margin-bottom:7px;background:var(--surface-alt);">
+                  <div class="ctrl-label"><span>Lớp ${i + 1}: $\\varepsilon_{r${i + 1}}$</span><span class="ctrl-val" id="m7ler${i}">${U.fmtNum(state.layers[i].er, 1)}</span></div>
+                  <input type="range" class="m7lerSl" data-i="${i}" min="1" max="12" step="0.5" value="${state.layers[i].er}" />
+                  <div class="ctrl-label"><span>Tỉ trọng ${state.layerMode === 'series' ? `độ dày $d_${i + 1}$` : `diện tích $S_${i + 1}$`} (chuẩn hóa)</span><span class="ctrl-val" id="m7lfr${i}">${Math.round((state.layers[i].frac / sumF) * 100)}%</span></div>
+                  <input type="range" class="m7lfrSl" data-i="${i}" min="0.15" max="0.85" step="0.05" value="${state.layers[i].frac}" />
+                </div>
+              `).join('');
+            })()}
           `;
             ctrlArea.querySelectorAll('#m7LayerMode button').forEach(b => {
               b.addEventListener('click', () => { state.layerMode = b.dataset.m; renderControls(); });
@@ -4080,7 +4390,11 @@
               sl.addEventListener('input', e => {
                 const i = Number(sl.dataset.i);
                 state.layers[i].frac = Number(e.target.value);
-                ctrlArea.querySelector(`#m7lfr${i}`).textContent = `${Math.round(state.layers[i].frac * 100)}%`;
+                const sumF = state.layers.slice(0, state.numLayers).reduce((acc, l) => acc + l.frac, 0) || 1;
+                for (let k = 0; k < state.numLayers; k++) {
+                  const lbl = ctrlArea.querySelector(`#m7lfr${k}`);
+                  if (lbl) lbl.textContent = `${Math.round((state.layers[k].frac / sumF) * 100)}%`;
+                }
                 updateOutput();
               });
             });
@@ -4338,7 +4652,7 @@
             ctx.textAlign = 'left';
             ctx.fillText('Kho tụ chưa gắn (kéo lên để nối vào mạch):', 28, yTray - 18);
             trayItems.forEach((c, idx) => {
-              const cx = 90 + idx * 105;
+              const cx = (w / (trayItems.length + 1)) * (idx + 1);
               drawCapSymbol(cx, yTray + 4, c);
               capBoxes.push({ id: c.id, x: cx, y: yTray + 4 });
             });
@@ -5423,7 +5737,7 @@
             ctrlEl.innerHTML = `
             <div class="big-switch" id="m10QSign">
               <button class="${state.qSign > 0 ? 'active' : ''}" data-s="1">Hạt dương ($q = +e$)</button>
-              <button class="${state.qSign < 0 ? 'active' : ''}" data-s="-1">Hạt âm ($q = -e$)</button>
+              <button class="${state.qSign < 0 ? 'active' : ''}" data-s="-1">Hạt âm ($q = -e, m = m_p$)</button>
             </div>
             <div class="ctrl-group"><div class="ctrl-label"><span>Vận tốc đầu $v_0$</span><span class="ctrl-val" id="m10v1">${U.fmtNum(state.v0, 2)}×10⁵ m/s</span></div><input type="range" id="m10i1" min="0.5" max="3.5" step="0.05" value="${state.v0}" /></div>
             <div class="ctrl-group"><div class="ctrl-label"><span>Hiệu điện thế $U$ (bản phải $+U$)</span><span class="ctrl-val" id="m10v2">${state.U_plate} V</span></div><input type="range" id="m10i2" min="20" max="500" step="10" value="${state.U_plate}" /></div>
@@ -5592,7 +5906,7 @@
             // Cập nhật động học 1D theo bảo toàn cơ năng
             const K_eV = b.K0 / PHYS.E_CHARGE;
             const dU_eV = b.dU / PHYS.E_CHARGE;
-            const accNorm = -dU_eV / Math.max(40, K_eV); // gia tốc chuẩn hóa
+            const accNorm = -0.5 * (dU_eV / Math.max(1e-6, K_eV)); // gia tốc chuẩn hóa đúng v0^2 / (2*xTurn)
             const dtStep = dt * 0.65;
             state.vx += accNorm * dtStep;
             state.px += state.vx * dtStep;
@@ -5661,10 +5975,10 @@
             ctx.fillStyle = COLORS.D; ctx.beginPath(); ctx.arc(curX, mapY(uNow), 4.5, 0, Math.PI * 2); ctx.fill();
             ctx.fillStyle = COLORS.P; ctx.beginPath(); ctx.arc(curX, mapY(kNow), 4.5, 0, Math.PI * 2); ctx.fill();
 
-            ctx.font = 'bold 11px system-ui'; ctx.textAlign = 'left';
-            ctx.fillStyle = COLORS.P; ctx.fillText('— Động năng K(x)', xL + 8, gTop + 12);
-            ctx.fillStyle = COLORS.D; ctx.fillText('— Thế năng qV(x)', xL + 130, gTop + 12);
-            ctx.fillStyle = COLORS.text(); ctx.fillText('-- Cơ năng K+qV = const', xL + 250, gTop + 12);
+            ctx.font = 'bold 10.5px system-ui'; ctx.textAlign = 'left';
+            ctx.fillStyle = COLORS.P; ctx.fillText('— K(x)', xL + 8, gTop + 12);
+            ctx.fillStyle = COLORS.D; ctx.fillText('— qV(x)', xL + Math.min(95, span * 0.28), gTop + 12);
+            ctx.fillStyle = COLORS.text(); ctx.fillText('-- K+qV = const', xL + Math.min(185, span * 0.56), gTop + 12);
 
           } else {
             // Tab C: Trái = Lát cắt cáp đồng trục; Phải trên = E(r); Phải dưới = U_max(a) có dấu a = b/e
